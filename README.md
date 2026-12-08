@@ -29,10 +29,11 @@ A equipe pode usar o painel ou a planilha:
 - **Cliente novo na planilha:** preencha o nome em CLIENTES, selecione a linha e use **Portal JBB > Gerar chave do cliente selecionado**.
 - **Processo novo na planilha:** preencha ID Cliente e Tipo em PROCESSOS e use **Portal JBB > Preparar linhas novas**. A pasta no Drive é criada sozinha.
 - **Atualização:** acrescente uma linha em HISTÓRICO com ID do processo, data e descrição.
-- **Documento:** coloque o arquivo na pasta do processo. Tudo que estiver nela fica disponível para o cliente.
+- **Documento:** envie pelo painel da equipe. O arquivo fica guardado na pasta do processo, mas o que for colocado direto no Drive não aparece no portal.
 
 ## Segurança
 
+- O portal só tem permissão para esta planilha e para as pastas e arquivos que ele mesmo cria no Drive. Não enxerga o resto da conta.
 - Não compartilhe a planilha nem as pastas por link público. O portal entrega os arquivos sem isso.
 - Não coloque dados de clientes, senhas ou chaves neste repositório: ele é público.
 - As chaves são aleatórias e guardadas embaralhadas. Se o cliente perder a dele, gere outra.

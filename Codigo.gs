@@ -1,6 +1,7 @@
 /**
  * Portal do Cliente JBB - servidor (Google Apps Script vinculado à planilha).
  * O portal nunca acessa a Planilha ou o Drive direto: tudo passa por aqui.
+ * Permissões mínimas: só esta planilha e só as pastas e arquivos que o próprio portal criou no Drive.
  * As chaves ficam guardadas apenas como código embaralhado (HMAC), nunca em texto.
  */
 var ABAS = {
@@ -27,9 +28,8 @@ function instalar() {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), p = PropertiesService.getScriptProperties();
   ss.setSpreadsheetLocale('pt_BR');
   ss.setSpreadsheetTimeZone('America/Sao_Paulo');
-  p.setProperty('PLANILHA', ss.getId());
   if (!p.getProperty('SEGREDO')) p.setProperty('SEGREDO', Utilities.getUuid() + Utilities.getUuid());
-  if (!p.getProperty('PASTA')) p.setProperty('PASTA', DriveApp.createFolder('Portal JBB - Documentos dos clientes').getId());
+  if (!p.getProperty('PASTA')) p.setProperty('PASTA', novaPasta_('Portal JBB - Documentos dos clientes'));
   Object.keys(ABAS).forEach(function (nome) {
     if (ss.getSheetByName(nome)) return;
     var a = ss.insertSheet(nome), c = ABAS[nome];
@@ -116,20 +116,15 @@ var ACOES = {
     return { nome: c.Nome, processos: processos_(function (p) { return p['ID Cliente'] === c.ID && p['Visível'] === 'Sim'; }) };
   },
   documentos: function (d) {
-    var it = pasta_(permitido_(d)).getFiles(), r = [];
-    while (it.hasNext()) {
-      var f = it.next();
-      if (f.getMimeType() === 'application/vnd.google-apps.shortcut') continue;
-      r.push({ id: f.getId(), nome: f.getName(), data: iso_(f.getLastUpdated()), tamanho: f.getSize() });
-    }
-    return r.sort(function (a, b) { return a.data < b.data ? 1 : -1; });
+    return arquivos_(permitido_(d)).map(function (f) {
+      return { id: f.id, nome: f.name, data: iso_(new Date(f.createdTime)), tamanho: Number(f.size) || 0 };
+    });
   },
   baixar: function (d) {
     var f = arquivo_(permitido_(d), d.arquivo);
-    if (f.getSize() > LIMITE_MB * 1048576) falha_('Este arquivo é grande demais para baixar pelo portal. Peça à JBB.');
-    var b = f.getBlob(), nome = f.getName();
-    if (f.getMimeType().indexOf('application/vnd.google-apps') === 0 && !/\.pdf$/i.test(nome)) nome += '.pdf';
-    return { nome: nome, tipo: b.getContentType(), base64: Utilities.base64Encode(b.getBytes()) };
+    if (Number(f.size) > LIMITE_MB * 1048576) falha_('Este arquivo é grande demais para baixar pelo portal. Peça à JBB.');
+    var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '?alt=media', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+    return { nome: f.name, tipo: f.mimeType, base64: Utilities.base64Encode(r.getContent()) };
   },
 
   equipeEntrar: function (d) {
@@ -193,12 +188,13 @@ var ACOES = {
     sessao_(d.token, 'e');
     var bytes = Utilities.base64Decode(d.base64);
     if (bytes.length > LIMITE_MB * 1048576) falha_('O arquivo passa de ' + LIMITE_MB + ' MB.');
-    pasta_(achar_('PROCESSOS', d.processo)).createFile(Utilities.newBlob(bytes, d.tipo || 'application/octet-stream', texto_(d.nome, 'Arquivo sem nome.')));
+    var nome = texto_(d.nome, 'Arquivo sem nome.');
+    Drive.Files.create({ name: nome, parents: [pasta_(achar_('PROCESSOS', d.processo))] }, Utilities.newBlob(bytes, d.tipo || 'application/octet-stream', nome), { fields: 'id' });
     return true;
   },
   remover: function (d) {
     sessao_(d.token, 'e');
-    arquivo_(achar_('PROCESSOS', d.processo), d.arquivo).setTrashed(true);
+    Drive.Files.update({ trashed: true }, arquivo_(achar_('PROCESSOS', d.processo), d.arquivo).id);
     return true;
   }
 };
@@ -258,7 +254,7 @@ function nomeConfere_(digitado, cadastro) {
 }
 
 /* ---------- Planilha ---------- */
-function planilha_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('PLANILHA')); }
+function planilha_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function tabela_(nome) {
   var area = planilha_().getSheetByName(nome).getDataRange(), v = area.getValues(), visto = area.getDisplayValues(), cab = ABAS[nome];
   return v.slice(1).map(function (l, i) {
@@ -323,18 +319,25 @@ function processos_(filtro) {
   });
 }
 
-/* ---------- Drive ---------- */
+/* ---------- Drive (só o que o portal criou) ---------- */
+function novaPasta_(nome, mae) {
+  var f = { name: nome, mimeType: 'application/vnd.google-apps.folder' };
+  if (mae) f.parents = [mae];
+  return Drive.Files.create(f, null, { fields: 'id' }).id;
+}
 function criarPasta_(p) {
-  return DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('PASTA'))
-    .createFolder(achar_('CLIENTES', p['ID Cliente']).Nome + ' - ' + p.ID + ' - ' + p.Tipo).getId();
+  return novaPasta_(achar_('CLIENTES', p['ID Cliente']).Nome + ' - ' + p.ID + ' - ' + p.Tipo, PropertiesService.getScriptProperties().getProperty('PASTA'));
 }
-function pasta_(p) {
-  if (!p['Pasta Drive']) falha_('Este processo ainda não tem pasta de documentos.');
-  return DriveApp.getFolderById(p['Pasta Drive']);
+function pasta_(p) { return p['Pasta Drive'] || falha_('Este processo ainda não tem pasta de documentos.'); }
+function arquivos_(p) {
+  var id = pasta_(p);
+  if (!/^[\w-]+$/.test(id)) falha_('A pasta deste processo está incorreta na planilha.');
+  return Drive.Files.list({
+    q: "'" + id + "' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'",
+    orderBy: 'createdTime desc', pageSize: 200, fields: 'files(id,name,mimeType,size,createdTime)'
+  }).files || [];
 }
+// procura só dentro da pasta do processo
 function arquivo_(p, id) {
-  // procura só dentro da pasta do processo: outros arquivos do Drive ficam fora de alcance
-  var it = pasta_(p).getFiles();
-  while (it.hasNext()) { var f = it.next(); if (f.getId() === id && f.getMimeType() !== 'application/vnd.google-apps.shortcut') return f; }
-  return falha_('Documento não encontrado.');
+  return arquivos_(p).filter(function (f) { return f.id === id; })[0] || falha_('Documento não encontrado.');
 }

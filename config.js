@@ -4,5 +4,7 @@ window.PORTAL = {
   // Enquanto estiver vazio, o portal roda em modo de demonstração, com dados fictícios.
   API_URL: "",
   // WhatsApp do escritório, só números com 55 e DDD. Vazio = botão escondido.
-  WHATSAPP: ""
+  WHATSAPP: "5563992621212",
+  // Nome de quem atende, mostrado no botão.
+  CONTATO: "Eng. Fred Anders"
 };

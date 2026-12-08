@@ -68,7 +68,7 @@ function telaEntrada() {
     <p class="erro" role="alert"></p>
     <button class="b">${eq ? "Entrar" : "Consultar meus processos"}</button>
     ${DEMO ? `<div class="teste">Para testar, use ${eq ? "a senha <b>equipe-demo</b>" : "<b>Maria Exemplo da Silva</b> e a chave <b>DEMO-2026</b>"}.<br><button type="button" class="l" data-a="preencher">Preencher para mim</button></div>` : ""}
-    <div class="pe"><a class="l" href="${eq ? "#" : "#equipe"}">${eq ? "Sou cliente" : "Sou da equipe JBB"}</a>${!eq && CFG.WHATSAPP ? `<a class="l" href="https://wa.me/${esc(CFG.WHATSAPP)}" target="_blank" rel="noopener">Falar com a JBB</a>` : ""}</div>
+    <div class="pe"><a class="l" href="${eq ? "#" : "#equipe"}">${eq ? "Sou cliente" : "Sou da equipe JBB"}</a>${!eq && CFG.WHATSAPP ? `<a class="l" href="https://wa.me/${esc(CFG.WHATSAPP)}" target="_blank" rel="noopener">Falar com ${esc(CFG.CONTATO || "a JBB")}</a>` : ""}</div>
   </form></section></div>`;
 }
 
@@ -90,7 +90,7 @@ function telaCliente() {
     <section><h2>Histórico</h2>${linhaTempo(v)}</section>
     <section><h2>Documentos</h2><div id="docs"></div></section>
     <section><h2>Dados do processo</h2><dl class="dados">${[["Número", v.numero], ["Órgão", v.orgao], ["Município", v.municipio], ["Propriedade", v.propriedade]].filter(x => x[1]).map(x => `<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join("")}</dl></section>
-    ${CFG.WHATSAPP ? `<p><a class="b v" target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.WHATSAPP)}">Falar com a JBB</a></p>` : ""}
+    ${CFG.WHATSAPP ? `<p><a class="b v" target="_blank" rel="noopener" href="https://wa.me/${esc(CFG.WHATSAPP)}">Falar com ${esc(CFG.CONTATO || "a JBB")}</a></p>` : ""}
   </article></div>`}</main>`;
   if (v) listarDocs(v.id, false);
 }
@@ -142,7 +142,7 @@ const fichaProcesso = p => `<button class="l" data-a="voltar">Voltar para proces
 <div class="painel"><div class="pilha"><section class="caixa"><h2>Registrar atualização</h2><form class="form" data-f="atualizar"><input type="hidden" name="processo" value="${esc(p.id)}">
 <label>Data<input type="date" name="data" value="${hojeISO()}" max="${hojeISO()}" required></label><label>Situação<select name="status">${opcoes(Object.keys(SIT), p.status)}</select></label>
 <label class="t">O que aconteceu<textarea name="descricao" required maxlength="2000" placeholder="Escreva como se explicasse ao cliente"></textarea></label><p class="erro t" role="alert"></p><button class="b t">Publicar para o cliente</button></form></section>
-<section class="caixa"><h2>Documentos</h2><p class="dica">Tudo que estiver aqui, ou na pasta deste processo no Drive, pode ser baixado pelo cliente.</p><div id="docs"></div><label>Enviar documento, até 20 MB<input type="file" data-envio="${esc(p.id)}"></label></section></div>
+<section class="caixa"><h2>Documentos</h2><p class="dica">Tudo que estiver aqui pode ser baixado pelo cliente. Envie sempre por este painel: arquivo colocado direto no Drive não aparece no portal.</p><div id="docs"></div><label>Enviar documento, até 20 MB<input type="file" data-envio="${esc(p.id)}"></label></section></div>
 <section class="caixa"><h2>Histórico</h2><p class="dica">Conferido pela última vez: ${br(p.conferido)}</p>${linhaTempo(p)}</section></div>`;
 
 /* janelas */
