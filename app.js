@@ -1,6 +1,6 @@
 (() => {
 "use strict";
-const CFG = window.PORTAL, DEMO = window.DEMO;
+const CFG = window.PORTAL, DEMO = window.DEMO, LUGAR = DEMO ? "jbb-demo" : "jbb";
 const $ = (s, e = document) => e.querySelector(s), app = $("#app"), janela = $("#janela");
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -29,8 +29,8 @@ const tam = n => !n ? "" : n < 1048576 ? `, ${Math.ceil(n / 1024)} KB` : `, ${(n
 
 /* sessão e servidor */
 let S = null;
-try { S = JSON.parse(sessionStorage.getItem("jbb")); } catch (e) {}
-const guardar = v => { S = v; try { v ? sessionStorage.setItem("jbb", JSON.stringify(v)) : sessionStorage.removeItem("jbb"); } catch (e) {} };
+try { S = JSON.parse(sessionStorage.getItem(LUGAR)); } catch (e) {}
+const guardar = v => { S = v; try { v ? sessionStorage.setItem(LUGAR, JSON.stringify(v)) : sessionStorage.removeItem(LUGAR); } catch (e) {} };
 async function api(acao, d = {}) {
   d = { ...d, acao, token: S?.token };
   if (DEMO) return DEMO.chamar(acao, d);

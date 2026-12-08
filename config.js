@@ -8,3 +8,5 @@ window.PORTAL = {
   // Nome de quem atende, mostrado no botão.
   CONTATO: "Eng. Fred Anders"
 };
+// Endereço com ?demo no fim: abre a demonstração com dados fictícios, sem tocar na planilha.
+if (/[?&]demo\b/.test(location.search)) window.PORTAL.API_URL = "";
