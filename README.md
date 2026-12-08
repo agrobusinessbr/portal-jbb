@@ -13,7 +13,7 @@ O cliente entra com nome e chave de acesso e vê a situação, o histórico e os
 
 ## Modo de demonstração
 
-O portal publicado está ligado à planilha do piloto. Com `?demo` no fim do endereço, ele usa dados fictícios, guardados só no navegador de quem testa.
+O portal publicado está ligado à planilha do piloto. Se `API_URL` ficar vazio em `config.js`, ele usa dados fictícios, guardados só no navegador de quem testa.
 
 | Acesso | Dados |
 |---|---|
